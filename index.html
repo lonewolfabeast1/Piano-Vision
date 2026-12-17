@@ -16,8 +16,8 @@ main{max-width:850px;margin:auto;padding:14px;display:grid;gap:12px}
 .brand{font-weight:800;font-size:20px}.pill{font-size:12px;padding:5px 9px;border:1px solid var(--line);border-radius:99px;color:var(--muted)}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px}
 .view{position:relative;background:#000;border-radius:12px;overflow:hidden;min-height:240px;aspect-ratio:16/9;touch-action:none}
-.view video,.view canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.view canvas{touch-action:none}
+.view video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.view canvas{position:absolute;left:0;top:0;width:1px;height:1px;touch-action:none;object-fit:fill}
 .placeholder{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);text-align:center;padding:25px;pointer-events:none}
 .controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 button,select{background:#1d2a37;color:#f4f7fb;border:1px solid #34495d;border-radius:11px;padding:11px 13px;font:600 14px system-ui}
@@ -90,9 +90,17 @@ sensVal.textContent=sensitivityEl.value;
 sensitivityEl.addEventListener('input',()=>sensVal.textContent=sensitivityEl.value);
 
 function sizeCanvas(){
-  if(!video.videoWidth)return;
+  if(!video.videoWidth || !video.videoHeight)return;
+  const box=document.getElementById('view');
+  const boxW=box.clientWidth, boxH=box.clientHeight;
+  const scale=Math.min(boxW/video.videoWidth,boxH/video.videoHeight);
+  const shownW=video.videoWidth*scale, shownH=video.videoHeight*scale;
   canvas.width=video.videoWidth;
   canvas.height=video.videoHeight;
+  canvas.style.left=((boxW-shownW)/2)+'px';
+  canvas.style.top=((boxH-shownH)/2)+'px';
+  canvas.style.width=shownW+'px';
+  canvas.style.height=shownH+'px';
   sampleCanvas.width=video.videoWidth;
   sampleCanvas.height=video.videoHeight;
   draw();
@@ -105,21 +113,31 @@ function sizeCanvas(){
  * This calculation removes that letterboxing before mapping.
  */
 function pointFromEvent(e){
-  const r=canvas.getBoundingClientRect();
-  const sourceW=canvas.width, sourceH=canvas.height;
-  if(!sourceW||!sourceH||!r.width||!r.height)return null;
+  // Calculate the real visible camera-image rectangle inside the video box.
+  // This excludes the black side bars, even if the browser sends a touch
+  // event from the wider preview container.
+  const r=video.getBoundingClientRect();
+  const sourceW=video.videoWidth;
+  const sourceH=video.videoHeight;
+
+  if(!sourceW || !sourceH || !r.width || !r.height)return null;
 
   const scale=Math.min(r.width/sourceW,r.height/sourceH);
-  const shownW=sourceW*scale;
-  const shownH=sourceH*scale;
-  const left=(r.width-shownW)/2;
-  const top=(r.height-shownH)/2;
+  const imageW=sourceW*scale;
+  const imageH=sourceH*scale;
+  const imageLeft=r.left+(r.width-imageW)/2;
+  const imageTop=r.top+(r.height-imageH)/2;
 
-  const localX=e.clientX-r.left-left;
-  const localY=e.clientY-r.top-top;
-  if(localX<0||localY<0||localX>shownW||localY>shownH)return null;
+  const px=e.clientX-imageLeft;
+  const py=e.clientY-imageTop;
 
-  return {x:localX/scale,y:localY/scale};
+  // Strictly reject taps in letterboxed black areas.
+  if(px<0 || py<0 || px>=imageW || py>=imageH)return null;
+
+  return {
+    x:px/scale,
+    y:py/scale
+  };
 }
 
 async function startCamera(){
@@ -136,8 +154,9 @@ async function startCamera(){
     resetBtn.disabled=false;
     stateEl.textContent='Camera running';
     dot.classList.add('on');
-    sizeCanvas();
+    requestAnimationFrame(sizeCanvas);
     video.addEventListener('loadedmetadata',sizeCanvas,{once:true});
+    window.addEventListener('resize',sizeCanvas);
     loop();
   }catch(e){
     stateEl.textContent='Camera unavailable';
@@ -160,21 +179,24 @@ function beginCalibration(){
   draw();
 }
 
-canvas.addEventListener('pointerdown',e=>{
+document.getElementById('view').addEventListener('pointerdown',e=>{
   if(!calibrating)return;
   e.preventDefault();
+
   const p=pointFromEvent(e);
   if(!p){
-    instructions.innerHTML='<strong>That tap was outside the camera image.</strong> Tap inside the visible picture.';
+    instructions.innerHTML='<strong>Tap ignored:</strong> that point is in the black area outside the camera picture. Tap inside the vertical camera image.';
     return;
   }
+
   corners.push(p);
   draw();
+
   if(corners.length===4){
     calibrating=false;
     buildZones();
     calBtn.textContent='Recalibrate';
-    instructions.innerHTML='<strong>Calibration complete.</strong> If the four markers are on the keyboard corners, test a green-lit note.';
+    instructions.innerHTML='<strong>Calibration complete.</strong> All four points were inside the actual camera image.';
   }
 });
 
