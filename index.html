@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="en">
 <head>
@@ -8,696 +7,299 @@
 <meta name="description" content="Live piano tile camera overlay">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Piano Vision — Live Overlay</title>
-
 <style>
-:root {
-  color-scheme: dark;
-  --bg: #090d12;
-  --panel: #121a23;
-  --line: #263544;
-  --green: #39ff83;
-  --muted: #9fb0c0;
-}
-
-* { box-sizing: border-box; }
-
-body {
-  margin: 0;
-  background: var(--bg);
-  color: #f4f7fb;
-  font: 15px system-ui, sans-serif;
-}
-
-main {
-  max-width: 850px;
-  margin: auto;
-  padding: 14px;
-  display: grid;
-  gap: 12px;
-}
-
-.top, .readout {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.brand { font-weight: 800; font-size: 20px; }
-
-.pill {
-  font-size: 12px;
-  padding: 5px 9px;
-  border: 1px solid var(--line);
-  border-radius: 99px;
-  color: var(--muted);
-}
-
-.panel {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 12px;
-}
-
-.view {
-  position: relative;
-  background: #000;
-  border-radius: 12px;
-  overflow: hidden;
-  min-height: 240px;
-  aspect-ratio: 16 / 9;
-  touch-action: none;
-}
-
-.view video,
-.view canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.view canvas {
-  touch-action: none;
-}
-
-.placeholder {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-  text-align: center;
-  padding: 25px;
-  pointer-events: none;
-}
-
-.controls {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 10px;
-}
-
-button, select {
-  background: #1d2a37;
-  color: #f4f7fb;
-  border: 1px solid #34495d;
-  border-radius: 11px;
-  padding: 11px 13px;
-  font: 600 14px system-ui;
-}
-
-button.primary {
-  background: #126c3a;
-  border-color: #1d9a56;
-}
-
-button:disabled { opacity: .45; }
-
-.status {
-  font-size: 14px;
-  color: #c6d2dd;
-  line-height: 1.45;
-}
-
-.status strong { color: #fff; }
-
-.hint {
-  font-size: 12px;
-  color: var(--muted);
-  line-height: 1.45;
-}
-
-.detected {
-  font-size: 25px;
-  font-weight: 800;
-  color: var(--green);
-  text-shadow: 0 0 15px #39ff8355;
-}
-
-.dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #637180;
-  display: inline-block;
-  margin-right: 7px;
-}
-
-.dot.on {
-  background: var(--green);
-  box-shadow: 0 0 12px var(--green);
-}
-
-label {
-  font-size: 13px;
-  color: #c6d2dd;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-input[type=range] {
-  width: 125px;
-  accent-color: var(--green);
-}
+:root{color-scheme:dark;--bg:#090d12;--panel:#121a23;--line:#263544;--green:#39ff83;--muted:#9fb0c0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#f4f7fb;font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:850px;margin:auto;padding:14px;display:grid;gap:12px}
+.top,.readout{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{font-weight:800;font-size:20px}.pill{font-size:12px;padding:5px 9px;border:1px solid var(--line);border-radius:99px;color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px}
+.view{position:relative;background:#000;border-radius:12px;overflow:hidden;min-height:240px;aspect-ratio:16/9;touch-action:none}
+.view video,.view canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.view canvas{touch-action:none}
+.placeholder{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);text-align:center;padding:25px;pointer-events:none}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button,select{background:#1d2a37;color:#f4f7fb;border:1px solid #34495d;border-radius:11px;padding:11px 13px;font:600 14px system-ui}
+button.primary{background:#126c3a;border-color:#1d9a56}button:disabled{opacity:.45}
+.status{font-size:14px;color:#c6d2dd;line-height:1.45}.status strong{color:#fff}
+.hint{font-size:12px;color:var(--muted);line-height:1.45}
+.detected{font-size:25px;font-weight:800;color:var(--green);text-shadow:0 0 15px #39ff8355}
+.dot{width:10px;height:10px;border-radius:50%;background:#637180;display:inline-block;margin-right:7px}
+.dot.on{background:var(--green);box-shadow:0 0 12px var(--green)}
+label{font-size:13px;color:#c6d2dd;display:flex;align-items:center;gap:8px}
+input[type=range]{width:125px;accent-color:var(--green)}
 </style>
 </head>
-
 <body>
 <main>
-
-<div class="top">
-  <div class="brand">Piano Vision</div>
-  <div class="pill">LIVE CAMERA · NO RECORDING</div>
-</div>
-
-<section class="panel">
-  <div class="view" id="view">
-    <video id="video" autoplay playsinline muted></video>
-    <canvas id="overlay"></canvas>
-    <div class="placeholder" id="placeholder">
-      Start the camera to begin.<br>
-      Keep the full keyboard in view.
+  <div class="top"><div class="brand">Piano Vision</div><div class="pill">LIVE CAMERA · NO RECORDING</div></div>
+  <section class="panel">
+    <div class="view" id="view">
+      <video id="video" autoplay playsinline muted></video>
+      <canvas id="overlay"></canvas>
+      <div class="placeholder" id="placeholder">Start the camera to begin.<br>Keep the full keyboard in view.</div>
     </div>
-  </div>
-
-  <div class="controls">
-    <button class="primary" id="start">Start camera</button>
-    <button id="calibrate" disabled>Calibrate keyboard</button>
-    <button id="reset" disabled>Reset</button>
-  </div>
-</section>
-
-<section class="panel">
-  <div class="readout">
-    <div>
-      <div class="hint">CURRENT DETECTION</div>
-      <div class="detected" id="detected">Waiting…</div>
+    <div class="controls">
+      <button class="primary" id="start">Start camera</button>
+      <button id="calibrate" disabled>Calibrate keyboard</button>
+      <button id="reset" disabled>Reset</button>
     </div>
-    <div>
-      <span class="dot" id="dot"></span>
-      <span class="hint" id="state">Camera off</span>
+  </section>
+  <section class="panel">
+    <div class="readout">
+      <div><div class="hint">CURRENT DETECTION</div><div class="detected" id="detected">Waiting…</div></div>
+      <div><span class="dot" id="dot"></span><span class="hint" id="state">Camera off</span></div>
     </div>
-  </div>
-
-  <div class="controls" style="align-items:center">
-    <label>
-      Key zones
-      <select id="count">
-        <option>4</option>
-        <option>5</option>
-        <option>6</option>
-        <option>7</option>
-        <option>8</option>
-        <option>9</option>
-        <option>10</option>
-        <option>11</option>
-        <option selected>12</option>
-      </select>
-    </label>
-
-    <label>
-      Green sensitivity
-      <input id="sensitivity" type="range" min="1" max="10" value="5">
-      <span id="sensval">5</span>
-    </label>
-  </div>
-</section>
-
-<section class="panel">
-  <div class="status" id="instructions">
-    <strong>Step 1:</strong> Start the camera.
-    <strong>Step 2:</strong> Tap Calibrate keyboard.
-    Tap the four outside corners of the keyboard in order:
-    top-left, top-right, bottom-right, bottom-left.
-  </div>
-
-  <p class="hint">
-    This prototype displays a live overlay only.
-    It does not record, upload, or save camera video.
-    Camera access requires HTTPS or a supported local environment.
-  </p>
-</section>
-
+    <div class="controls" style="align-items:center">
+      <label>Key zones
+        <select id="count">
+          <option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option selected>12</option>
+        </select>
+      </label>
+      <label>Green sensitivity <input id="sensitivity" type="range" min="1" max="10" value="5"><span id="sensval">5</span></label>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="status" id="instructions"><strong>Step 1:</strong> Start the camera. <strong>Step 2:</strong> Tap Calibrate keyboard and mark the four outside corners in order: top-left, top-right, bottom-right, bottom-left. Green numbered markers will show where each tap was registered.</div>
+    <p class="hint">Live overlay only. No recording, uploading, or saving camera video. Camera access requires HTTPS.</p>
+  </section>
 </main>
-
 <script>
-const video = document.getElementById('video');
-const canvas = document.getElementById('overlay');
-const ctx = canvas.getContext('2d', {willReadFrequently:true});
+const video=document.getElementById('video');
+const canvas=document.getElementById('overlay');
+const ctx=canvas.getContext('2d',{willReadFrequently:true});
+const placeholder=document.getElementById('placeholder');
+const startBtn=document.getElementById('start');
+const calBtn=document.getElementById('calibrate');
+const resetBtn=document.getElementById('reset');
+const detectedEl=document.getElementById('detected');
+const stateEl=document.getElementById('state');
+const dot=document.getElementById('dot');
+const instructions=document.getElementById('instructions');
+const countEl=document.getElementById('count');
+const sensitivityEl=document.getElementById('sensitivity');
+const sensVal=document.getElementById('sensval');
+const sampleCanvas=document.createElement('canvas');
+const sampleCtx=sampleCanvas.getContext('2d',{willReadFrequently:true});
 
-const placeholder = document.getElementById('placeholder');
-const startBtn = document.getElementById('start');
-const calBtn = document.getElementById('calibrate');
-const resetBtn = document.getElementById('reset');
+let stream=null,corners=[],calibrating=false,zones=[],active=-1;
+let stableCandidate=-1,candidateFrames=0,lastSeen=0,raf=0;
 
-const detectedEl = document.getElementById('detected');
-const stateEl = document.getElementById('state');
-const dot = document.getElementById('dot');
-const instructions = document.getElementById('instructions');
+sensVal.textContent=sensitivityEl.value;
+sensitivityEl.addEventListener('input',()=>sensVal.textContent=sensitivityEl.value);
 
-const countEl = document.getElementById('count');
-const sensitivityEl = document.getElementById('sensitivity');
-const sensVal = document.getElementById('sensval');
-
-const sampleCanvas = document.createElement('canvas');
-const sampleCtx = sampleCanvas.getContext('2d', {
-  willReadFrequently:true
-});
-
-let stream = null;
-let corners = [];
-let calibrating = false;
-let zones = [];
-let active = -1;
-let stableCandidate = -1;
-let candidateFrames = 0;
-let lastSeen = 0;
-let raf = 0;
-
-sensVal.textContent = sensitivityEl.value;
-
-sensitivityEl.addEventListener('input', () => {
-  sensVal.textContent = sensitivityEl.value;
-});
-
-function sizeCanvas() {
-  if (!video.videoWidth) return;
-
-  canvas.width = video.videoWidth;
-  canvas.height = video.videoHeight;
-
-  sampleCanvas.width = video.videoWidth;
-  sampleCanvas.height = video.videoHeight;
-
+function sizeCanvas(){
+  if(!video.videoWidth)return;
+  canvas.width=video.videoWidth;
+  canvas.height=video.videoHeight;
+  sampleCanvas.width=video.videoWidth;
+  sampleCanvas.height=video.videoHeight;
   draw();
 }
 
 /*
-  FIXED CALIBRATION MAPPING
+ * Convert a screen touch to source-video pixel coordinates.
+ * The canvas element fills a 16:9 preview box, but its video
+ * bitmap may be portrait. object-fit:contain letterboxes it.
+ * This calculation removes that letterboxing before mapping.
+ */
+function pointFromEvent(e){
+  const r=canvas.getBoundingClientRect();
+  const sourceW=canvas.width, sourceH=canvas.height;
+  if(!sourceW||!sourceH||!r.width||!r.height)return null;
 
-  The camera image is displayed using object-fit: contain.
-  This function finds the actual displayed image area,
-  ignoring the empty space around it.
-*/
-function pointFromEvent(e) {
-  const rect = canvas.getBoundingClientRect();
+  const scale=Math.min(r.width/sourceW,r.height/sourceH);
+  const shownW=sourceW*scale;
+  const shownH=sourceH*scale;
+  const left=(r.width-shownW)/2;
+  const top=(r.height-shownH)/2;
 
-  const imageAspect = canvas.width / canvas.height;
-  const boxAspect = rect.width / rect.height;
+  const localX=e.clientX-r.left-left;
+  const localY=e.clientY-r.top-top;
+  if(localX<0||localY<0||localX>shownW||localY>shownH)return null;
 
-  let displayedWidth;
-  let displayedHeight;
-  let offsetX;
-  let offsetY;
-
-  if (imageAspect > boxAspect) {
-    displayedWidth = rect.width;
-    displayedHeight = displayedWidth / imageAspect;
-    offsetX = 0;
-    offsetY = (rect.height - displayedHeight) / 2;
-  } else {
-    displayedHeight = rect.height;
-    displayedWidth = displayedHeight * imageAspect;
-    offsetX = (rect.width - displayedWidth) / 2;
-    offsetY = 0;
-  }
-
-  const x = e.clientX - rect.left - offsetX;
-  const y = e.clientY - rect.top - offsetY;
-
-  if (
-    x < 0 ||
-    y < 0 ||
-    x > displayedWidth ||
-    y > displayedHeight
-  ) {
-    return null;
-  }
-
-  return {
-    x: (x / displayedWidth) * canvas.width,
-    y: (y / displayedHeight) * canvas.height
-  };
+  return {x:localX/scale,y:localY/scale};
 }
 
-async function startCamera() {
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      audio: false,
-      video: {
-        facingMode: {ideal:'environment'},
-        width: {ideal:1920},
-        height: {ideal:1080}
-      }
+async function startCamera(){
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({
+      audio:false,
+      video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}
     });
-
-    video.srcObject = stream;
+    video.srcObject=stream;
     await video.play();
-
-    placeholder.style.display = 'none';
-    startBtn.disabled = true;
-    calBtn.disabled = false;
-    resetBtn.disabled = false;
-
-    stateEl.textContent = 'Camera running';
+    placeholder.style.display='none';
+    startBtn.disabled=true;
+    calBtn.disabled=false;
+    resetBtn.disabled=false;
+    stateEl.textContent='Camera running';
     dot.classList.add('on');
-
     sizeCanvas();
+    video.addEventListener('loadedmetadata',sizeCanvas,{once:true});
     loop();
-
-  } catch (e) {
-    stateEl.textContent = 'Camera unavailable';
-
-    instructions.innerHTML =
-      '<strong>Camera could not start.</strong> ' +
-      'Allow camera permission and open this page over HTTPS. ' +
-      'Error: ' + (e.message || e);
+  }catch(e){
+    stateEl.textContent='Camera unavailable';
+    instructions.innerHTML='<strong>Camera could not start.</strong> Allow camera permission and open this page over HTTPS. Error: '+(e.message||e);
   }
 }
 
-function reset() {
-  corners = [];
-  zones = [];
-  active = -1;
-  calibrating = false;
-
-  calBtn.textContent = 'Calibrate keyboard';
-  detectedEl.textContent = 'Waiting…';
-
-  instructions.innerHTML =
-    '<strong>Calibration cleared.</strong> ' +
-    'Tap Calibrate keyboard and mark the four keyboard corners.';
-
+function reset(){
+  corners=[];zones=[];active=-1;calibrating=false;
+  calBtn.textContent='Calibrate keyboard';
+  detectedEl.textContent='Waiting…';
+  instructions.innerHTML='<strong>Calibration cleared.</strong> Tap Calibrate keyboard and mark the four keyboard corners.';
   draw();
 }
 
-function beginCalibration() {
-  corners = [];
-  zones = [];
-  active = -1;
-  calibrating = true;
-
-  calBtn.textContent = 'Tap 4 corners…';
-
-  instructions.innerHTML =
-    '<strong>Tap 4 corners in order:</strong> ' +
-    'top-left, top-right, bottom-right, bottom-left. ' +
-    'Tap the outside edge of the keyboard area.';
-
+function beginCalibration(){
+  corners=[];zones=[];active=-1;calibrating=true;
+  calBtn.textContent='Tap 4 corners…';
+  instructions.innerHTML='<strong>Tap the camera picture:</strong> top-left, top-right, bottom-right, bottom-left. Numbered green dots will appear at the registered touch points. Ignore the black bars.';
   draw();
 }
 
-/* Record taps using corrected camera coordinates. */
-canvas.addEventListener('pointerdown', e => {
-  if (!calibrating) return;
-
-  const p = pointFromEvent(e);
-
-  if (!p) {
-    instructions.innerHTML =
-      '<strong>Tap inside the camera picture, not the black bars.</strong>';
+canvas.addEventListener('pointerdown',e=>{
+  if(!calibrating)return;
+  e.preventDefault();
+  const p=pointFromEvent(e);
+  if(!p){
+    instructions.innerHTML='<strong>That tap was outside the camera image.</strong> Tap inside the visible picture.';
     return;
   }
-
   corners.push(p);
-
-  if (corners.length === 4) {
-    calibrating = false;
-    buildZones();
-
-    calBtn.textContent = 'Recalibrate';
-
-    instructions.innerHTML =
-      '<strong>Calibration complete.</strong> ' +
-      'Keep the full keyboard visible.';
-  }
-
   draw();
+  if(corners.length===4){
+    calibrating=false;
+    buildZones();
+    calBtn.textContent='Recalibrate';
+    instructions.innerHTML='<strong>Calibration complete.</strong> If the four markers are on the keyboard corners, test a green-lit note.';
+  }
 });
 
-function mix(a, b, t) {
-  return {
-    x: a.x + (b.x - a.x) * t,
-    y: a.y + (b.y - a.y) * t
-  };
+function mix(a,b,t){return{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};}
+function bilinear(u,v){
+  const [tl,tr,br,bl]=corners;
+  return mix(mix(tl,tr,u),mix(bl,br,u),v);
 }
-
-function bilinear(u, v) {
-  const [tl, tr, br, bl] = corners;
-
-  return mix(
-    mix(tl, tr, u),
-    mix(bl, br, u),
-    v
-  );
-}
-
-function buildZones() {
-  zones = [];
-
-  const n = Number(countEl.value);
-
-  for (let i = 0; i < n; i++) {
-    const u0 = i / n;
-    const u1 = (i + 1) / n;
-
-    zones.push([
-      bilinear(u0, .05),
-      bilinear(u1, .05),
-      bilinear(u1, .98),
-      bilinear(u0, .98)
-    ]);
+function buildZones(){
+  zones=[];
+  const n=Number(countEl.value);
+  for(let i=0;i<n;i++){
+    const u0=i/n,u1=(i+1)/n;
+    zones.push([bilinear(u0,.05),bilinear(u1,.05),bilinear(u1,.98),bilinear(u0,.98)]);
   }
-
-  active = -1;
+  active=-1;
 }
+countEl.addEventListener('change',()=>{if(corners.length===4)buildZones();});
 
-countEl.addEventListener('change', () => {
-  if (corners.length === 4) buildZones();
-});
-
-function polygon(points) {
-  ctx.beginPath();
-  ctx.moveTo(points[0].x, points[0].y);
-
-  for (let i = 1; i < points.length; i++) {
-    ctx.lineTo(points[i].x, points[i].y);
-  }
-
+function polygon(points){
+  ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);
+  for(let i=1;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y);
   ctx.closePath();
 }
-
-function greenScore(poly) {
-  const minX = Math.max(
-    0, Math.floor(Math.min(...poly.map(p => p.x)))
-  );
-
-  const maxX = Math.min(
-    canvas.width - 1,
-    Math.ceil(Math.max(...poly.map(p => p.x)))
-  );
-
-  const minY = Math.max(
-    0, Math.floor(Math.min(...poly.map(p => p.y)))
-  );
-
-  const maxY = Math.min(
-    canvas.height - 1,
-    Math.ceil(Math.max(...poly.map(p => p.y)))
-  );
-
-  if (maxX <= minX || maxY <= minY) return 0;
-
-  const w = maxX - minX;
-  const h = maxY - minY;
-
-  const sx = Math.max(1, Math.floor(w / 30));
-  const sy = Math.max(1, Math.floor(h / 24));
-
-  const image = sampleCtx.getImageData(
-    minX, minY, w, h
-  ).data;
-
-  const sens = Number(sensitivityEl.value);
-
-  let total = 0;
-  let green = 0;
-
-  for (let y = Math.floor(h * .22); y < Math.floor(h * .82); y += sy) {
-    for (let x = Math.floor(w * .18); x < Math.floor(w * .82); x += sx) {
-      const k = (y * w + x) * 4;
-
-      const r = image[k];
-      const g = image[k + 1];
-      const b = image[k + 2];
-
+function greenScore(poly){
+  const minX=Math.max(0,Math.floor(Math.min(...poly.map(p=>p.x))));
+  const maxX=Math.min(canvas.width-1,Math.ceil(Math.max(...poly.map(p=>p.x))));
+  const minY=Math.max(0,Math.floor(Math.min(...poly.map(p=>p.y))));
+  const maxY=Math.min(canvas.height-1,Math.ceil(Math.max(...poly.map(p=>p.y))));
+  if(maxX<=minX||maxY<=minY)return 0;
+  const w=maxX-minX,h=maxY-minY;
+  const sx=Math.max(1,Math.floor(w/30)),sy=Math.max(1,Math.floor(h/24));
+  const image=sampleCtx.getImageData(minX,minY,w,h).data;
+  const sens=Number(sensitivityEl.value);
+  let total=0,green=0;
+  for(let y=Math.floor(h*.22);y<Math.floor(h*.82);y+=sy){
+    for(let x=Math.floor(w*.18);x<Math.floor(w*.82);x+=sx){
+      const k=(y*w+x)*4,r=image[k],g=image[k+1],b=image[k+2];
       total++;
-
-      if (
-        g > 55 &&
-        g > r * (1.10 + (10 - sens) * .025) &&
-        g > b * (1.08 + (10 - sens) * .025) &&
-        g - r > 12 + (10 - sens) * 2
-      ) {
-        green++;
-      }
+      if(g>55&&g>r*(1.10+(10-sens)*.025)&&g>b*(1.08+(10-sens)*.025)&&g-r>12+(10-sens)*2)green++;
     }
   }
-
-  return total ? green / total : 0;
+  return total?green/total:0;
 }
-
-function detect() {
-  if (!zones.length || !video.videoWidth) return -1;
-
-  let best = -1;
-  let bestScore = 0;
-
-  for (let i = 0; i < zones.length; i++) {
-    const score = greenScore(zones[i]);
-
-    if (score > bestScore) {
-      bestScore = score;
-      best = i;
-    }
+function detect(){
+  if(!zones.length||!video.videoWidth)return -1;
+  let best=-1,bestScore=0;
+  for(let i=0;i<zones.length;i++){
+    const score=greenScore(zones[i]);
+    if(score>bestScore){bestScore=score;best=i;}
   }
-
-  const threshold =
-    .035 + (10 - Number(sensitivityEl.value)) * .004;
-
-  return bestScore > threshold ? best : -1;
+  const threshold=.035+(10-Number(sensitivityEl.value))*.004;
+  return bestScore>threshold?best:-1;
 }
+function draw(){
+  if(!canvas.width||!canvas.height)return;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
 
-function draw() {
-  if (!canvas.width || !canvas.height) return;
-
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  if (calibrating) {
-    corners.forEach((p, i) => {
+  if(calibrating||corners.length){
+    corners.forEach((p,i)=>{
       ctx.beginPath();
-
-      ctx.arc(
-        p.x,
-        p.y,
-        Math.max(8, canvas.width * .008),
-        0,
-        Math.PI * 2
-      );
-
-      ctx.fillStyle = '#39ff83';
-      ctx.fill();
-
-      ctx.fillStyle = '#07130c';
-      ctx.font = `bold ${Math.max(18, canvas.width * .02)}px sans-serif`;
-      ctx.fillText(String(i + 1), p.x + 10, p.y - 10);
+      ctx.arc(p.x,p.y,Math.max(10,canvas.width*.009),0,Math.PI*2);
+      ctx.fillStyle='#39ff83';ctx.fill();
+      ctx.lineWidth=Math.max(2,canvas.width*.002);
+      ctx.strokeStyle='#07130c';ctx.stroke();
+      ctx.fillStyle='#07130c';
+      ctx.font=`bold ${Math.max(20,canvas.width*.025)}px sans-serif`;
+      ctx.textAlign='left';ctx.textBaseline='bottom';
+      ctx.fillText(String(i+1),p.x+12,p.y-10);
     });
-
-    if (corners.length > 1) {
-      ctx.beginPath();
-      ctx.moveTo(corners[0].x, corners[0].y);
-
-      for (let i = 1; i < corners.length; i++) {
-        ctx.lineTo(corners[i].x, corners[i].y);
-      }
-
-      ctx.strokeStyle = '#39ff83';
-      ctx.lineWidth = Math.max(3, canvas.width * .003);
-      ctx.stroke();
+    if(corners.length>1){
+      ctx.beginPath();ctx.moveTo(corners[0].x,corners[0].y);
+      for(let i=1;i<corners.length;i++)ctx.lineTo(corners[i].x,corners[i].y);
+      ctx.strokeStyle='#39ff83';ctx.lineWidth=Math.max(3,canvas.width*.003);ctx.stroke();
     }
   }
 
-  zones.forEach((z, i) => {
+  zones.forEach((z,i)=>{
     polygon(z);
-
-    ctx.lineWidth = Math.max(2, canvas.width * .0025);
-
-    ctx.strokeStyle =
-      i === active ? '#39ff83' : 'rgba(255,255,255,.42)';
-
-    ctx.fillStyle =
-      i === active ? 'rgba(57,255,131,.22)' : 'rgba(0,0,0,0)';
-
-    ctx.fill();
-    ctx.stroke();
-
-    if (i === active) {
-      const center = z.reduce(
-        (a, p) => ({
-          x: a.x + p.x / 4,
-          y: a.y + p.y / 4
-        }),
-        {x:0, y:0}
-      );
-
-      ctx.fillStyle = '#39ff83';
-      ctx.font = `bold ${Math.max(24, canvas.width * .035)}px sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('KEY ' + (i + 1), center.x, center.y);
+    ctx.lineWidth=Math.max(2,canvas.width*.0025);
+    ctx.strokeStyle=i===active?'#39ff83':'rgba(255,255,255,.42)';
+    ctx.fillStyle=i===active?'rgba(57,255,131,.22)':'rgba(0,0,0,0)';
+    ctx.fill();ctx.stroke();
+    if(i===active){
+      const c=z.reduce((a,p)=>({x:a.x+p.x/4,y:a.y+p.y/4}),{x:0,y:0});
+      ctx.fillStyle='#39ff83';
+      ctx.font=`bold ${Math.max(24,canvas.width*.035)}px sans-serif`;
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText('KEY '+(i+1),c.x,c.y);
     }
   });
 }
-
-function loop() {
-  if (!stream) return;
-
-  if (video.readyState >= 2) {
-    sampleCtx.drawImage(
-      video, 0, 0, sampleCanvas.width, sampleCanvas.height
-    );
-  }
-
-  if (video.readyState >= 2 && zones.length) {
-    const found = detect();
-
-    if (found === stableCandidate) {
-      candidateFrames++;
-    } else {
-      stableCandidate = found;
-      candidateFrames = 1;
-    }
-
-    if (candidateFrames >= 3) {
-      active = found;
-
-      if (found >= 0) {
-        lastSeen = performance.now();
-        detectedEl.textContent = 'KEY ' + (found + 1);
-        stateEl.textContent = 'Green light detected';
+function loop(){
+  if(!stream)return;
+  if(video.readyState>=2)sampleCtx.drawImage(video,0,0,sampleCanvas.width,sampleCanvas.height);
+  if(video.readyState>=2&&zones.length){
+    const found=detect();
+    if(found===stableCandidate)candidateFrames++;
+    else{stableCandidate=found;candidateFrames=1;}
+    if(candidateFrames>=3){
+      active=found;
+      if(found>=0){
+        lastSeen=performance.now();
+        detectedEl.textContent='KEY '+(found+1);
+        stateEl.textContent='Green light detected';
         dot.classList.add('on');
-
-      } else if (performance.now() - lastSeen > 350) {
-        detectedEl.textContent = 'No key detected';
-        stateEl.textContent = 'Watching';
+      }else if(performance.now()-lastSeen>350){
+        detectedEl.textContent='No key detected';
+        stateEl.textContent='Watching';
         dot.classList.remove('on');
       }
     }
   }
-
   draw();
-  raf = requestAnimationFrame(loop);
+  raf=requestAnimationFrame(loop);
 }
-
-startBtn.addEventListener('click', startCamera);
-calBtn.addEventListener('click', beginCalibration);
-resetBtn.addEventListener('click', reset);
-
-window.addEventListener('pagehide', () => {
-  if (stream) {
-    stream.getTracks().forEach(track => track.stop());
-  }
-
+startBtn.addEventListener('click',startCamera);
+calBtn.addEventListener('click',beginCalibration);
+resetBtn.addEventListener('click',reset);
+window.addEventListener('pagehide',()=>{
+  if(stream)stream.getTracks().forEach(t=>t.stop());
   cancelAnimationFrame(raf);
 });
-
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
+if('serviceWorker'in navigator&&location.protocol.startsWith('http')){
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
 }
 </script>
 </body>
